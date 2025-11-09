@@ -49,11 +49,26 @@ const DEFAULT_AI_CONFIG = {
 async function main() {
   assertEnv();
 
-  const allowedOrigins = process.env.CLIENT_ORIGIN ?? 'http://localhost:3000';
+  const allowedOriginsEnv = process.env.CLIENT_ORIGIN ?? 'http://localhost:3000';
+  const allowedOrigins = allowedOriginsEnv
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   const app = express();
   app.use(
     cors({
-      origin: allowedOrigins,
+      origin(requestOrigin, callback) {
+        if (!requestOrigin) {
+          return callback(null, true);
+        }
+        if (allowedOrigins.includes(requestOrigin)) {
+          return callback(null, true);
+        }
+        console.warn(`Blocked CORS origin: ${requestOrigin}`);
+        return callback(
+          new Error(`CORS: Origin ${requestOrigin} is not allowed.`)
+        );
+      },
       credentials: true,
     })
   );
